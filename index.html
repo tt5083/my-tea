@@ -105,8 +105,22 @@
   }
   .card:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
   .card:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-  .thumb{position:relative;aspect-ratio:4/3;overflow:hidden;background:var(--rice2)}
-  .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .thumb{
+    position:relative;aspect-ratio:4/3;overflow:hidden;
+    background:
+      radial-gradient(320px 200px at 50% 0%, rgba(212,175,106,.22), transparent 70%),
+      linear-gradient(160deg,var(--paper) 0%,var(--rice) 55%,var(--rice2) 100%);
+  }
+  /* 完整顯示不裁切：直式包裝圖、橫式情境圖都整張看得到，留白以米白襯底 */
+  .thumb img{width:100%;height:100%;object-fit:contain;object-position:center;display:block}
+  .thumb.zoomable{cursor:zoom-in}
+  .thumb.zoomable:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+  .zoom-hint{
+    position:absolute;right:12px;bottom:12px;z-index:2;pointer-events:none;
+    background:rgba(23,61,44,.78);color:#f3ecd9;font-size:12px;font-weight:600;letter-spacing:.08em;
+    padding:5px 12px;border-radius:999px;
+  }
+  .thumb.img-error .zoom-hint{display:none}
   .thumb .ph{
     position:absolute;inset:0;display:grid;place-items:center;
     background:
@@ -185,7 +199,35 @@
   }
   @keyframes rise{from{transform:translateY(26px);opacity:.4}to{transform:none;opacity:1}}
   @media(prefers-reduced-motion:reduce){.sheet{animation:none}}
-  .sheet .thumb{aspect-ratio:16/10}
+  .sheet .thumb{aspect-ratio:4/3;max-height:56dvh}
+  @media(min-width:640px){.sheet .thumb{aspect-ratio:16/10;max-height:52dvh}}
+
+  /* ---------- 燈箱（全螢幕看原圖） ---------- */
+  .lightbox{
+    position:fixed;inset:0;z-index:80;display:none;
+    background:rgba(12,28,20,.94);
+    align-items:center;justify-content:center;
+    padding:calc(20px + env(safe-area-inset-top,0px)) 16px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    cursor:zoom-out;
+  }
+  .lightbox.open{display:flex}
+  .lightbox figure{
+    margin:0;display:flex;flex-direction:column;align-items:center;gap:14px;
+    max-width:100%;max-height:100%;
+  }
+  .lightbox img{
+    display:block;max-width:100%;max-height:calc(100dvh - 130px);
+    width:auto;height:auto;object-fit:contain;
+    border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.45);background:var(--paper);
+  }
+  .lightbox figcaption{
+    color:#f3ecd9;font-family:"Noto Serif TC",serif;font-size:16px;font-weight:600;
+    letter-spacing:.06em;text-align:center;line-height:1.6;
+  }
+  .lightbox .close{
+    top:calc(14px + env(safe-area-inset-top,0px));right:14px;
+    background:rgba(247,242,231,.16);border:1px solid rgba(212,175,106,.55);cursor:pointer;
+  }
   .close{
     position:absolute;top:12px;right:12px;z-index:3;width:40px;height:40px;border:none;border-radius:50%;
     background:rgba(23,61,44,.72);color:#f3ecd9;font-size:18px;line-height:1;display:grid;place-items:center;
@@ -248,6 +290,14 @@
   <div class="sheet" id="sheet"></div>
 </div>
 
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="產品圖片放大檢視">
+  <button type="button" class="close" id="lightboxClose" aria-label="關閉放大圖片">✕</button>
+  <figure>
+    <img id="lightboxImg" alt="">
+    <figcaption id="lightboxCaption"></figcaption>
+  </figure>
+</div>
+
 <script>
 (function(){
   "use strict";
@@ -286,7 +336,11 @@
     search: document.getElementById("searchInput"),
     sampleNote: document.getElementById("sampleNote"),
     backdrop: document.getElementById("backdrop"),
-    sheet: document.getElementById("sheet")
+    sheet: document.getElementById("sheet"),
+    lightbox: document.getElementById("lightbox"),
+    lightboxImg: document.getElementById("lightboxImg"),
+    lightboxCaption: document.getElementById("lightboxCaption"),
+    lightboxClose: document.getElementById("lightboxClose")
   };
 
   function esc(s){
@@ -410,13 +464,17 @@
   }
 
   /* ---------- 畫面 ---------- */
-  function thumbHtml(p){
+  function thumbHtml(p, zoomable){
     var badge = p.tag ? '<span class="badge">' + esc(p.tag) + "</span>" : "";
     if(p.img){
-      return '<div class="thumb">' + badge +
+      var zoom = zoomable
+        ? ' zoomable" tabindex="0" role="button" aria-label="放大查看 ' + esc(p.name) + ' 圖片'
+        : "";
+      var hint = zoomable ? '<span class="zoom-hint">點圖放大</span>' : "";
+      return '<div class="thumb' + zoom + '">' + badge +
         '<img src="' + esc(p.img) + '" alt="' + esc(p.name) + '" loading="lazy" ' +
-        'onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'">' +
-        '<div class="ph" style="display:none"><span>茶</span></div></div>';
+        'onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\';this.parentElement.classList.add(\'img-error\')">' +
+        '<div class="ph" style="display:none"><span>茶</span></div>' + hint + "</div>";
     }
     return '<div class="thumb">' + badge + '<div class="ph"><span>茶</span></div></div>';
   }
@@ -492,7 +550,7 @@
     if(p.cat)    rows += "<div><dt>分類</dt><dd>" + esc(p.cat) + "</dd></div>";
     el.sheet.innerHTML =
       '<button type="button" class="close" id="sheetClose" aria-label="關閉">✕</button>' +
-      thumbHtml(p) +
+      thumbHtml(p, true) +
       '<div class="sheet-body">' +
         '<div class="card-cat">' + esc(p.cat) + "</div>" +
         '<h2 class="card-name" id="sheetName" style="margin-top:6px">' + esc(p.name) + "</h2>" +
@@ -505,16 +563,54 @@
     document.body.style.overflow = "hidden";
     document.getElementById("sheetClose").addEventListener("click", closeSheet);
     document.getElementById("sheetClose").focus();
+    var zoomThumb = el.sheet.querySelector(".thumb.zoomable");
+    if(zoomThumb && p.img){
+      zoomThumb.addEventListener("click", function(){
+        if(zoomThumb.classList.contains("img-error")) return;
+        openLightbox(p, zoomThumb);
+      });
+      zoomThumb.addEventListener("keydown", function(e){
+        if(e.key !== "Enter" && e.key !== " ") return;
+        e.preventDefault();
+        if(zoomThumb.classList.contains("img-error")) return;
+        openLightbox(p, zoomThumb);
+      });
+    }
   }
   function closeSheet(){
+    closeLightbox();
     el.backdrop.classList.remove("open");
     document.body.style.overflow = "";
   }
   el.backdrop.addEventListener("click", function(e){
     if(e.target === el.backdrop) closeSheet();
   });
+
+  /* ---------- 燈箱：全螢幕完整顯示原圖 ---------- */
+  var lightboxReturnFocus = null;
+  function openLightbox(p, returnFocusEl){
+    lightboxReturnFocus = returnFocusEl || null;
+    el.lightboxImg.src = p.img;
+    el.lightboxImg.alt = p.name;
+    el.lightboxCaption.textContent = p.name;
+    el.lightbox.classList.add("open");
+    el.lightboxClose.focus();
+  }
+  function closeLightbox(){
+    if(!el.lightbox.classList.contains("open")) return;
+    el.lightbox.classList.remove("open");
+    el.lightboxImg.removeAttribute("src");
+    if(lightboxReturnFocus && document.contains(lightboxReturnFocus)){
+      lightboxReturnFocus.focus();
+    }
+    lightboxReturnFocus = null;
+  }
+  /* 點任意處（含圖片與關閉鈕）關閉燈箱，回到詳細彈窗 */
+  el.lightbox.addEventListener("click", closeLightbox);
   document.addEventListener("keydown", function(e){
-    if(e.key === "Escape") closeSheet();
+    if(e.key !== "Escape") return;
+    if(el.lightbox.classList.contains("open")) closeLightbox();
+    else closeSheet();
   });
 
   el.search.addEventListener("input", function(){
