@@ -296,14 +296,20 @@
   }
   function str(v){ return v == null ? "" : String(v).trim(); }
 
-  /* Google 雲端硬碟分享連結 → 可直接顯示的圖片網址 */
+  /* 圖片來源：「圖片網址」欄填完整網址就直接用（Google 雲端硬碟連結自動轉換）；
+     填檔名（例如 高山烏龍_梨山01.jpg）就對應網站 images/ 資料夾裡的同名檔案 */
   function imgUrl(u){
     u = str(u);
     if(!u) return "";
-    var m = u.match(/drive\.google\.com\/file\/d\/([\w-]+)/) ||
-            u.match(/drive\.google\.com\/.*[?&]id=([\w-]+)/);
-    if(m) return "https://drive.google.com/thumbnail?id=" + m[1] + "&sz=w1200";
-    return u;
+    if(/^https?:\/\//i.test(u)){
+      var m = u.match(/drive\.google\.com\/file\/d\/([\w-]+)/) ||
+              u.match(/drive\.google\.com\/.*[?&]id=([\w-]+)/);
+      if(m) return "https://drive.google.com/thumbnail?id=" + m[1] + "&sz=w1200";
+      return u;
+    }
+    if(/^(\/\/|data:)/i.test(u)) return u;
+    var name = u.replace(/^\.?\//, "").replace(/^images\//i, "");
+    return "images/" + name.split("/").map(encodeURIComponent).join("/");
   }
 
   function priceHtml(p){
