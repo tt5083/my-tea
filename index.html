@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>我的茶葉</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;600;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --green:#173d2c; --green2:#20513a; --green3:#2e6b4f;
+    --rice:#f7f2e7; --rice2:#efe6d3; --paper:#fffdf7;
+    --gold:#b98a3e; --gold2:#d4af6a;
+    --ink:#24352c; --muted:#6d7a70; --line:#e2d8c3;
+    --shadow:0 10px 30px rgba(23,61,44,.12);
+  }
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--rice); color:var(--ink);
+    font-family:"Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    -webkit-font-smoothing:antialiased;
+  }
+  button,input{font:inherit}
+  button{min-height:40px;cursor:pointer}
+  a{color:inherit}
+
+  /* ---------- Hero ---------- */
+  .hero{
+    position:relative; overflow:hidden; color:#f3ecd9;
+    background:
+      radial-gradient(560px 300px at 88% -60px, rgba(212,175,106,.28), transparent 65%),
+      radial-gradient(420px 260px at -80px 110%, rgba(46,107,79,.55), transparent 65%),
+      linear-gradient(160deg,#1d4a35 0%, var(--green) 55%, #102c1f 100%);
+    padding:44px 20px 34px;
+  }
+  .hero::after{
+    content:"茶"; position:absolute; right:-14px; bottom:-58px;
+    font-family:"Noto Serif TC",serif; font-weight:900; font-size:210px; line-height:1;
+    color:rgba(247,242,231,.06); pointer-events:none; user-select:none;
+  }
+  .hero-inner{position:relative;z-index:1;max-width:1080px;margin:0 auto}
+  .hero-mark{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+  .hero-mark .seal{
+    width:44px;height:44px;flex:0 0 44px;border:1.5px solid var(--gold2);border-radius:50%;
+    display:grid;place-items:center;font-family:"Noto Serif TC",serif;font-size:21px;font-weight:700;color:var(--gold2);
+  }
+  .hero-mark .rule{height:1px;flex:1;background:linear-gradient(90deg,rgba(212,175,106,.7),transparent)}
+  .hero-mark .en{font-size:11px;letter-spacing:.34em;color:rgba(243,236,217,.65);text-transform:uppercase}
+  h1.site-name{
+    margin:0;font-family:"Noto Serif TC",serif;font-weight:900;
+    font-size:clamp(36px,9vw,58px);letter-spacing:.06em;line-height:1.15;
+  }
+  .site-sub{margin:12px 0 0;font-size:clamp(15px,4vw,18px);letter-spacing:.22em;color:var(--gold2);font-weight:500}
+  .announce{
+    display:none;margin-top:22px;max-width:640px;
+    background:rgba(247,242,231,.09);border:1px solid rgba(212,175,106,.45);
+    border-radius:12px;padding:12px 16px;font-size:14.5px;line-height:1.7;color:#f3ecd9;
+  }
+  .announce.show{display:block}
+  .announce b{color:var(--gold2);margin-right:8px;letter-spacing:.1em}
+
+  /* ---------- Toolbar ---------- */
+  .toolbar{
+    position:sticky;top:0;z-index:20;
+    background:rgba(247,242,231,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .toolbar-inner{max-width:1080px;margin:0 auto;padding:14px 20px 12px}
+  .search{position:relative}
+  .search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;stroke:var(--muted);fill:none;stroke-width:2;stroke-linecap:round}
+  .search input{
+    width:100%;height:46px;border:1px solid var(--line);border-radius:999px;
+    background:var(--paper);padding:0 18px 0 42px;font-size:16px;color:var(--ink);outline:none;
+    transition:border-color .15s, box-shadow .15s;
+  }
+  .search input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(185,138,62,.18)}
+  .search input::placeholder{color:#9aa79d}
+  .cats{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .cat{
+    border:1px solid var(--line);background:var(--paper);color:var(--green2);
+    border-radius:999px;padding:0 18px;font-size:14.5px;font-weight:500;
+    transition:background .15s,color .15s,border-color .15s;
+  }
+  .cat:hover{border-color:var(--gold2)}
+  .cat.active{background:var(--green);border-color:var(--green);color:#f3ecd9}
+
+  /* ---------- Products ---------- */
+  main{max-width:1080px;margin:0 auto;padding:26px 20px 10px}
+  .count{font-size:13.5px;color:var(--muted);letter-spacing:.08em;margin:0 2px 16px}
+  .count b{color:var(--green2)}
+  .grid{display:grid;grid-template-columns:1fr;gap:20px}
+  @media(min-width:640px){.grid{grid-template-columns:repeat(2,1fr)}}
+  @media(min-width:960px){.grid{grid-template-columns:repeat(3,1fr)}}
+
+  .card{
+    background:var(--paper);border:1px solid var(--line);border-radius:18px;overflow:hidden;
+    box-shadow:0 2px 10px rgba(23,61,44,.05);cursor:pointer;text-align:left;padding:0;width:100%;
+    display:flex;flex-direction:column;
+    transition:transform .18s ease, box-shadow .18s ease;
+  }
+  .card:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+  .card:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .thumb{position:relative;aspect-ratio:4/3;overflow:hidden;background:var(--rice2)}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .thumb .ph{
+    position:absolute;inset:0;display:grid;place-items:center;
+    background:
+      radial-gradient(240px 160px at 80% 0%, rgba(212,175,106,.35), transparent 65%),
+      linear-gradient(150deg,#2e6b4f 0%,#173d2c 70%);
+  }
+  .thumb .ph span{
+    font-family:"Noto Serif TC",serif;font-weight:900;font-size:84px;color:rgba(247,242,231,.9);
+    width:128px;height:128px;border:1.5px solid rgba(212,175,106,.65);border-radius:50%;
+    display:grid;place-items:center;line-height:1;
+  }
+  .badge{
+    position:absolute;top:12px;left:12px;z-index:2;
+    background:var(--gold);color:#fff8ea;font-size:12.5px;font-weight:700;letter-spacing:.12em;
+    padding:4px 12px;border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.18);
+  }
+  .card-body{padding:18px 18px 20px;display:flex;flex-direction:column;gap:8px;flex:1}
+  .card-cat{font-size:12px;letter-spacing:.26em;color:var(--gold);font-weight:700}
+  .card-name{margin:0;font-family:"Noto Serif TC",serif;font-size:21px;font-weight:700;line-height:1.4;color:var(--green)}
+  .card-meta{font-size:13.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 14px}
+  .card-meta span{display:inline-flex;align-items:center;gap:5px}
+  .card-desc{
+    margin:0;font-size:14.5px;line-height:1.75;color:#4c5a50;flex:1;
+    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+  }
+  .card-foot{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:6px;padding-top:14px;border-top:1px dashed var(--line)}
+  .price{font-family:"Noto Serif TC",serif;font-size:24px;font-weight:900;color:var(--green)}
+  .price small{font-size:13px;font-weight:600;color:var(--gold);margin-right:3px;letter-spacing:.04em}
+  .more{font-size:13.5px;color:var(--gold);font-weight:700;letter-spacing:.08em;white-space:nowrap}
+
+  .empty,.loading{text-align:center;padding:64px 20px;color:var(--muted)}
+  .empty .big,.loading .big{font-family:"Noto Serif TC",serif;font-size:52px;color:var(--gold2);display:block;margin-bottom:14px}
+  .empty p,.loading p{margin:0;font-size:15px;line-height:1.8}
+  .spinner{
+    width:34px;height:34px;margin:0 auto 16px;border-radius:50%;
+    border:3px solid var(--rice2);border-top-color:var(--gold);
+    animation:spin .8s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media(prefers-reduced-motion:reduce){.spinner{animation:none}.card{transition:none}html{scroll-behavior:auto}}
+
+  /* ---------- Footer ---------- */
+  footer{max-width:1080px;margin:34px auto 0;padding:0 20px 44px}
+  .foot-box{
+    background:var(--green);color:#e9e0c9;border-radius:18px;padding:28px 24px;text-align:center;
+    background-image:radial-gradient(360px 180px at 50% -40px, rgba(212,175,106,.25), transparent 65%);
+  }
+  .foot-box .t{font-family:"Noto Serif TC",serif;font-size:19px;font-weight:700;letter-spacing:.14em;color:#f3ecd9;margin:0 0 8px}
+  .foot-box .c{margin:0;font-size:15px;line-height:1.9;white-space:pre-line;word-break:break-word}
+  .foot-box .c a{color:var(--gold2);text-decoration:none;border-bottom:1px solid rgba(212,175,106,.5)}
+  .foot-note{text-align:center;font-size:12.5px;color:#a39a82;margin:18px 0 0;letter-spacing:.1em}
+
+  .sample-note{
+    position:fixed;right:12px;z-index:30;display:none;
+    bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:rgba(23,61,44,.88);color:#f3ecd9;font-size:12px;letter-spacing:.06em;
+    padding:7px 13px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.2);
+  }
+  .sample-note.show{display:block}
+
+  /* ---------- Modal ---------- */
+  .backdrop{
+    position:fixed;inset:0;z-index:50;background:rgba(16,36,26,.55);
+    backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+    display:none;align-items:flex-end;justify-content:center;
+  }
+  .backdrop.open{display:flex}
+  .sheet{
+    background:var(--paper);width:100%;max-width:640px;max-height:92dvh;overflow-y:auto;
+    border-radius:22px 22px 0 0;position:relative;
+    animation:rise .22s ease;
+  }
+  @media(min-width:640px){
+    .backdrop{align-items:center;padding:24px}
+    .sheet{border-radius:22px}
+  }
+  @keyframes rise{from{transform:translateY(26px);opacity:.4}to{transform:none;opacity:1}}
+  @media(prefers-reduced-motion:reduce){.sheet{animation:none}}
+  .sheet .thumb{aspect-ratio:16/10}
+  .close{
+    position:absolute;top:12px;right:12px;z-index:3;width:40px;height:40px;border:none;border-radius:50%;
+    background:rgba(23,61,44,.72);color:#f3ecd9;font-size:18px;line-height:1;display:grid;place-items:center;
+  }
+  .sheet-body{padding:24px 24px calc(28px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .sheet-body .card-name{font-size:27px}
+  .specs{margin:18px 0 0;border-top:1px solid var(--line)}
+  .specs div{display:flex;gap:16px;padding:11px 2px;border-bottom:1px solid var(--line);font-size:14.5px}
+  .specs dt{flex:0 0 64px;color:var(--gold);font-weight:700;letter-spacing:.14em}
+  .specs dd{margin:0;color:var(--ink);line-height:1.7}
+  .sheet-desc{margin:18px 0 0;font-size:15.5px;line-height:1.95;color:#42534a;white-space:pre-line}
+  .sheet-price{margin-top:22px;display:flex;align-items:baseline;gap:12px}
+  .sheet-price .price{font-size:32px}
+  .sheet-price .per{font-size:13.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <div class="hero-mark">
+      <div class="seal" aria-hidden="true">茶</div>
+      <div class="rule" aria-hidden="true"></div>
+      <div class="en">Taiwan Tea</div>
+    </div>
+    <h1 class="site-name" id="siteName">我的茶葉</h1>
+    <p class="site-sub" id="siteSub">台灣高山茶・產地直送</p>
+    <div class="announce" id="announce"><b>公告</b><span id="announceText"></span></div>
+  </div>
+</header>
+
+<div class="toolbar">
+  <div class="toolbar-inner">
+    <div class="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+      <input id="searchInput" type="search" placeholder="搜尋茶名或產地，例如：梨山、紅玉" aria-label="搜尋產品" autocomplete="off">
+    </div>
+    <nav class="cats" id="cats" aria-label="產品分類"></nav>
+  </div>
+</div>
+
+<main>
+  <p class="count" id="count" hidden></p>
+  <div id="content">
+    <div class="loading"><div class="spinner" aria-hidden="true"></div><p>正在沏茶，載入產品中…</p></div>
+  </div>
+</main>
+
+<footer>
+  <div class="foot-box">
+    <p class="t" id="footName">我的茶葉</p>
+    <p class="c" id="contact">歡迎來電或訊息洽詢訂購</p>
+  </div>
+  <p class="foot-note">好茶，值得慢慢品</p>
+</footer>
+
+<div class="sample-note" id="sampleNote">範例資料，後台尚未連接</div>
+
+<div class="backdrop" id="backdrop" role="dialog" aria-modal="true" aria-labelledby="sheetName">
+  <div class="sheet" id="sheet"></div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var SHEET_ID = "1KIbeFmZncsC-z7muso4tM1fzwfBkggnbUwEOFf7Hu-E";
+
+  var SAMPLE_SETTINGS = {
+    "網站名稱": "我的茶葉",
+    "網站副標": "台灣高山茶・產地直送",
+    "聯絡方式": "歡迎來電或訊息洽詢訂購",
+    "公告": ""
+  };
+  var SAMPLE_PRODUCTS = [
+    { "產品名稱":"（範例）梨山高山烏龍茶", "分類":"高山烏龍", "價格":1200, "規格":"150g／罐",
+      "產地":"梨山", "介紹":"高海拔茶園手採，茶湯金黃透亮，帶淡淡花香與回甘，耐泡好喝。",
+      "圖片網址":"", "標籤":"熱銷", "排序":1, "上架":"是" },
+    { "產品名稱":"（範例）杉林溪龍鳳峽烏龍茶", "分類":"高山烏龍", "價格":980, "規格":"150g／罐",
+      "產地":"杉林溪", "介紹":"龍鳳峽產區，香氣清揚、滋味甘醇，是許多老茶客的日常口糧茶。",
+      "圖片網址":"", "標籤":"", "排序":2, "上架":"是" },
+    { "產品名稱":"（範例）日月潭紅玉紅茶", "分類":"紅茶", "價格":650, "規格":"100g／罐",
+      "產地":"日月潭", "介紹":"台茶18號紅玉，天然肉桂與薄荷香，冷泡熱泡都迷人。",
+      "圖片網址":"", "標籤":"新品", "排序":3, "上架":"是" }
+  ];
+
+  var state = { products: [], category: "全部", query: "" };
+
+  var el = {
+    siteName: document.getElementById("siteName"),
+    siteSub: document.getElementById("siteSub"),
+    announce: document.getElementById("announce"),
+    announceText: document.getElementById("announceText"),
+    footName: document.getElementById("footName"),
+    contact: document.getElementById("contact"),
+    cats: document.getElementById("cats"),
+    content: document.getElementById("content"),
+    count: document.getElementById("count"),
+    search: document.getElementById("searchInput"),
+    sampleNote: document.getElementById("sampleNote"),
+    backdrop: document.getElementById("backdrop"),
+    sheet: document.getElementById("sheet")
+  };
+
+  function esc(s){
+    return String(s == null ? "" : s)
+      .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+      .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  }
+  function str(v){ return v == null ? "" : String(v).trim(); }
+
+  /* Google 雲端硬碟分享連結 → 可直接顯示的圖片網址 */
+  function imgUrl(u){
+    u = str(u);
+    if(!u) return "";
+    var m = u.match(/drive\.google\.com\/file\/d\/([\w-]+)/) ||
+            u.match(/drive\.google\.com\/.*[?&]id=([\w-]+)/);
+    if(m) return "https://drive.google.com/thumbnail?id=" + m[1] + "&sz=w1200";
+    return u;
+  }
+
+  function priceHtml(p){
+    var raw = str(p);
+    if(!raw) return '<span class="price"><small>NT$</small>洽詢</span>';
+    var num = Number(raw.replace(/[^0-9.]/g,""));
+    if(isFinite(num) && num > 0 && /^[0-9.,\s$NTnt元]+$/.test(raw)){
+      return '<span class="price"><small>NT$</small>' + Math.round(num).toLocaleString("zh-TW") + "</span>";
+    }
+    return '<span class="price">' + esc(raw) + "</span>";
+  }
+
+  /* ---------- 讀取 Google 試算表 (gviz JSON) ---------- */
+  function fetchSheet(sheetName){
+    var url = "https://docs.google.com/spreadsheets/d/" + SHEET_ID +
+              "/gviz/tq?tqx=out:json&sheet=" + encodeURIComponent(sheetName);
+    return fetch(url).then(function(res){
+      if(!res.ok) throw new Error("HTTP " + res.status);
+      return res.text();
+    }).then(function(text){
+      var start = text.indexOf("{");
+      var end = text.lastIndexOf("}");
+      if(start < 0 || end < start) throw new Error("bad gviz payload");
+      var data = JSON.parse(text.slice(start, end + 1));
+      if(!data.table) throw new Error("no table");
+      return tableToRows(data.table);
+    });
+  }
+
+  function cellVal(cell){
+    if(!cell) return "";
+    if(cell.v != null) return cell.v;
+    if(cell.f != null) return cell.f;
+    return "";
+  }
+
+  /* 把 gviz table 轉成 [{欄位: 值}]；相容表頭在 cols 或第一列兩種情況 */
+  function tableToRows(table){
+    var cols = (table.cols || []).map(function(c){ return str(c && c.label); });
+    var rawRows = (table.rows || []).map(function(r){
+      return (r.c || []).map(cellVal);
+    });
+    var headers, body;
+    var known = ["產品名稱","分類","價格","規格","產地","介紹","圖片網址","標籤","排序","上架","鍵","值"];
+    var colHits = cols.filter(function(c){ return known.indexOf(c) >= 0; }).length;
+    if(colHits >= 2){
+      headers = cols; body = rawRows;
+    } else if(rawRows.length){
+      headers = rawRows[0].map(str); body = rawRows.slice(1);
+    } else {
+      return [];
+    }
+    return body.map(function(row){
+      var obj = {};
+      headers.forEach(function(h, i){ if(h) obj[h] = row[i] == null ? "" : row[i]; });
+      return obj;
+    }).filter(function(obj){
+      return Object.keys(obj).some(function(k){ return str(obj[k]) !== ""; });
+    });
+  }
+
+  function applySettings(s){
+    var name = str(s["網站名稱"]) || SAMPLE_SETTINGS["網站名稱"];
+    var sub  = str(s["網站副標"]) || SAMPLE_SETTINGS["網站副標"];
+    el.siteName.textContent = name;
+    el.footName.textContent = name;
+    document.title = name;
+    el.siteSub.textContent = sub;
+    el.siteSub.style.display = sub ? "" : "none";
+    var ann = str(s["公告"]);
+    el.announceText.textContent = ann;
+    el.announce.classList.toggle("show", !!ann);
+    var contact = str(s["聯絡方式"]) || SAMPLE_SETTINGS["聯絡方式"];
+    el.contact.innerHTML = esc(contact).replace(
+      /(https?:\/\/[^\s<]+)/g,
+      '<a href="$1" target="_blank" rel="noopener">$1</a>'
+    );
+  }
+
+  function normalizeProducts(rows){
+    return rows
+      .filter(function(r){ return str(r["產品名稱"]) && str(r["上架"]) === "是"; })
+      .map(function(r){
+        var sort = parseFloat(r["排序"]);
+        return {
+          name: str(r["產品名稱"]),
+          cat: str(r["分類"]) || "其他",
+          price: r["價格"],
+          spec: str(r["規格"]),
+          origin: str(r["產地"]),
+          desc: str(r["介紹"]),
+          img: imgUrl(r["圖片網址"]),
+          tag: str(r["標籤"]),
+          sort: isFinite(sort) ? sort : 9999
+        };
+      })
+      .sort(function(a,b){ return a.sort - b.sort; });
+  }
+
+  /* ---------- 畫面 ---------- */
+  function thumbHtml(p){
+    var badge = p.tag ? '<span class="badge">' + esc(p.tag) + "</span>" : "";
+    if(p.img){
+      return '<div class="thumb">' + badge +
+        '<img src="' + esc(p.img) + '" alt="' + esc(p.name) + '" loading="lazy" ' +
+        'onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'">' +
+        '<div class="ph" style="display:none"><span>茶</span></div></div>';
+    }
+    return '<div class="thumb">' + badge + '<div class="ph"><span>茶</span></div></div>';
+  }
+
+  function renderCats(){
+    var cats = ["全部"];
+    state.products.forEach(function(p){
+      if(cats.indexOf(p.cat) < 0) cats.push(p.cat);
+    });
+    if(cats.indexOf(state.category) < 0) state.category = "全部";
+    el.cats.innerHTML = cats.map(function(c){
+      return '<button type="button" class="cat' + (c === state.category ? " active" : "") +
+             '" data-cat="' + esc(c) + '">' + esc(c) + "</button>";
+    }).join("");
+    Array.prototype.forEach.call(el.cats.querySelectorAll(".cat"), function(btn){
+      btn.addEventListener("click", function(){
+        state.category = btn.getAttribute("data-cat");
+        renderCats(); renderProducts();
+      });
+    });
+  }
+
+  function filtered(){
+    var q = state.query.trim().toLowerCase();
+    return state.products.filter(function(p){
+      if(state.category !== "全部" && p.cat !== state.category) return false;
+      if(q && (p.name + " " + p.origin + " " + p.cat).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+  }
+
+  function renderProducts(){
+    var list = filtered();
+    el.count.hidden = false;
+    el.count.innerHTML = "共 <b>" + list.length + "</b> 款茶" +
+      (state.category !== "全部" ? "・" + esc(state.category) : "");
+    if(!list.length){
+      el.content.innerHTML =
+        '<div class="empty"><span class="big">茶</span>' +
+        "<p>" + (state.products.length
+          ? "找不到符合的茶，換個關鍵字或分類試試。"
+          : "目前尚無上架產品，敬請期待。") + "</p></div>";
+      return;
+    }
+    el.content.innerHTML = '<div class="grid">' + list.map(function(p){
+      var idx = state.products.indexOf(p);
+      var meta = "";
+      if(p.origin) meta += "<span>產地・" + esc(p.origin) + "</span>";
+      if(p.spec) meta += "<span>" + esc(p.spec) + "</span>";
+      return '<button type="button" class="card" data-idx="' + idx + '" aria-label="查看 ' + esc(p.name) + ' 詳細">' +
+        thumbHtml(p) +
+        '<div class="card-body">' +
+          '<div class="card-cat">' + esc(p.cat) + "</div>" +
+          '<h2 class="card-name">' + esc(p.name) + "</h2>" +
+          (meta ? '<div class="card-meta">' + meta + "</div>" : "") +
+          (p.desc ? '<p class="card-desc">' + esc(p.desc) + "</p>" : "") +
+          '<div class="card-foot">' + priceHtml(p.price) + '<span class="more">查看詳細 →</span></div>' +
+        "</div></button>";
+    }).join("") + "</div>";
+
+    Array.prototype.forEach.call(el.content.querySelectorAll(".card"), function(card){
+      card.addEventListener("click", function(){
+        openSheet(state.products[Number(card.getAttribute("data-idx"))]);
+      });
+    });
+  }
+
+  function openSheet(p){
+    if(!p) return;
+    var rows = "";
+    if(p.origin) rows += "<div><dt>產地</dt><dd>" + esc(p.origin) + "</dd></div>";
+    if(p.spec)   rows += "<div><dt>規格</dt><dd>" + esc(p.spec) + "</dd></div>";
+    if(p.cat)    rows += "<div><dt>分類</dt><dd>" + esc(p.cat) + "</dd></div>";
+    el.sheet.innerHTML =
+      '<button type="button" class="close" id="sheetClose" aria-label="關閉">✕</button>' +
+      thumbHtml(p) +
+      '<div class="sheet-body">' +
+        '<div class="card-cat">' + esc(p.cat) + "</div>" +
+        '<h2 class="card-name" id="sheetName" style="margin-top:6px">' + esc(p.name) + "</h2>" +
+        (rows ? '<dl class="specs">' + rows + "</dl>" : "") +
+        (p.desc ? '<p class="sheet-desc">' + esc(p.desc) + "</p>" : "") +
+        '<div class="sheet-price">' + priceHtml(p.price) +
+          (p.spec ? '<span class="per">／ ' + esc(p.spec) + "</span>" : "") + "</div>" +
+      "</div>";
+    el.backdrop.classList.add("open");
+    document.body.style.overflow = "hidden";
+    document.getElementById("sheetClose").addEventListener("click", closeSheet);
+    document.getElementById("sheetClose").focus();
+  }
+  function closeSheet(){
+    el.backdrop.classList.remove("open");
+    document.body.style.overflow = "";
+  }
+  el.backdrop.addEventListener("click", function(e){
+    if(e.target === el.backdrop) closeSheet();
+  });
+  document.addEventListener("keydown", function(e){
+    if(e.key === "Escape") closeSheet();
+  });
+
+  el.search.addEventListener("input", function(){
+    state.query = el.search.value;
+    renderProducts();
+  });
+
+  function showSample(){
+    applySettings(SAMPLE_SETTINGS);
+    state.products = normalizeProducts(SAMPLE_PRODUCTS);
+    el.sampleNote.classList.add("show");
+    renderCats(); renderProducts();
+  }
+
+  /* ---------- 啟動：先讀後台，失敗就顯示範例 ---------- */
+  Promise.allSettled([fetchSheet("產品"), fetchSheet("網站設定")]).then(function(results){
+    var prodRes = results[0], setRes = results[1];
+    if(prodRes.status !== "fulfilled"){
+      showSample();
+      return;
+    }
+    if(setRes.status === "fulfilled"){
+      var s = {};
+      setRes.value.forEach(function(row){
+        var k = str(row["鍵"]), v = str(row["值"]);
+        if(k) s[k] = v;
+      });
+      applySettings(s);
+    } else {
+      applySettings(SAMPLE_SETTINGS);
+    }
+    state.products = normalizeProducts(prodRes.value);
+    renderCats(); renderProducts();
+  }).catch(showSample);
+})();
+</script>
+</body>
+</html>
